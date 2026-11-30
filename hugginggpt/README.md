@@ -187,6 +187,20 @@ Welcome to Jarvis! A collaborative system that consists of an LLM as the control
 ```
 
 
+### Use Claude as the controller
+
+HuggingGPT can use Anthropic's Claude (default `claude-opus-5-5`) instead of an OpenAI model for task planning, model selection and response generation:
+
+```bash
+cd server
+pip install "anthropic>=2.14,<3" "pydantic>=2"
+export ANTHROPIC_API_KEY=...            # or set anthropic.api_key in the config
+export HUGGINGFACE_ACCESS_TOKEN=hf_...
+python awesome_chat.py --config configs/config.claude.yaml --mode cli
+```
+
+The `anthropic` block in `configs/config.claude.yaml` selects Claude; you can change `model`, the reasoning `effort` for each stage, and `fallbacks`. Task planning and model selection use structured outputs, so Claude always returns valid JSON and can only pick one of the candidate models. To check the pipeline without spending tokens, run `python test_claude_pipeline.py` (Claude and Hugging Face are mocked); add `--live` to send real requests to Claude.
+
 ## Configuration
 
 The server-side configuration file is `server/configs/config.default.yaml`, and some parameters are presented as follows:
