@@ -5,10 +5,16 @@ Tests for the Claude backend (`claude_llm.py`) and the HuggingGPT stages in
 generation. The Anthropic client is mocked, so no API key, network or GPU is
 needed.
 
+The end-to-end run through all four stages is `../test_claude_pipeline.py`
+(it can also call the real API with `--live`). The tests here go stage by stage
+and cover the error and fallback paths. Running `python -m pytest` from
+`hugginggpt/server` collects both.
+
 ```bash
 cd hugginggpt/server
 pip install -r tests/requirements.txt
-python -m pytest tests
+python -m pytest            # both suites
+python -m pytest tests      # just this one
 ```
 
 How it works:

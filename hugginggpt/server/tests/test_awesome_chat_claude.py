@@ -3,6 +3,9 @@
 Covers the three LLM stages on the Claude path (task planning, model
 selection, response generation) and how chat_huggingface wires them together.
 Model availability checks and Hugging Face inference are replaced with stubs.
+
+The happy-path run through all four stages lives in ../test_claude_pipeline.py;
+these tests cover each stage on its own and the error and fallback paths.
 """
 
 import copy
@@ -197,6 +200,7 @@ class TestRunTask:
                                   chat.api_key, chat.api_type, chat.api_endpoint)
         assert ok is True
         assert results[0]["inference result"] == {"response": "Bonjour"}
+        assert results[0]["choose model result"]["id"] == "Claude"
         assert chat.client.calls[0]["output_config"]["effort"] == "medium"
 
 
@@ -205,24 +209,6 @@ class TestChatHuggingface:
         messages = [{"role": "user", "content": text}]
         return chat.module.chat_huggingface(messages, chat.api_key, chat.api_type,
                                             chat.api_endpoint, **kwargs)
-
-    def test_full_pipeline(self, chat, fake_models):
-        def handler(kwargs):
-            stage = stage_of(kwargs)
-            if stage == "parse_task":
-                return IMAGE_PLAN
-            if stage == "choose_model":
-                return {"id": CAPTIONERS[0], "reason": "fast"}
-            return "There is a zebra in the picture."
-
-        chat.client.handler = handler
-        answer = self.run(chat, "What is in /examples/a.jpg?")
-        assert answer == {"message": "There is a zebra in the picture."}
-        stages = [stage_of(c) for c in chat.client.calls]
-        assert stages == ["parse_task", "choose_model", "text"]
-        # run_task maps local paths into public/ before inference.
-        assert fake_models == [(CAPTIONERS[0], {"image": "public//examples/a.jpg"}, "huggingface",
-                                "image-to-text")]
 
     def test_return_planning(self, chat):
         plan = {"tasks": [
