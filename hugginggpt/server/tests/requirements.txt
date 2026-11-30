@@ -1,0 +1,9 @@
+# Enough to run the Claude controller tests (no GPU, no network).
+# The heavy server dependencies (diffusers, pydub, flask, tiktoken, ...) are
+# replaced by stand-ins in conftest.py when they are not installed.
+pytest>=8
+anthropic
+pydantic>=2
+pyyaml
+requests
+pillow
