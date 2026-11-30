@@ -6,6 +6,42 @@
 
 The mission of JARVIS is to explore artificial general intelligence (AGI) and deliver cutting-edge research to the whole community.
 
+## About this fork
+
+This is a fork of [microsoft/JARVIS](https://github.com/microsoft/JARVIS) that adds **Claude as the HuggingGPT controller**. Setup steps (install, API keys, running the server) are in [hugginggpt/README.md → Using Claude as the controller](hugginggpt/README.md#Claude), and the sample config is [`hugginggpt/server/configs/config.claude.yaml`](hugginggpt/server/configs/config.claude.yaml).
+
+Quick version:
+
+```bash
+cd hugginggpt/server
+pip install -r requirements.txt   # Python 3.10+
+export ANTHROPIC_API_KEY="sk-ant-..."
+export HUGGINGFACE_ACCESS_TOKEN="hf_..."
+python awesome_chat.py --config configs/config.claude.yaml --mode cli
+```
+
+### Pulling updates from upstream
+
+Add Microsoft's repository as a second remote once:
+
+```bash
+git remote add upstream https://github.com/microsoft/JARVIS.git
+git fetch upstream
+```
+
+Then, whenever you want the latest upstream changes:
+
+```bash
+git checkout main
+git fetch upstream
+git merge upstream/main        # or: git rebase upstream/main
+git push origin main
+```
+
+Conflicts are most likely in `hugginggpt/server/awesome_chat.py`, since the Claude backend changes that file. When resolving them, keep the `anthropic` branches (`API_TYPE == "anthropic"`, the `stage` and `candidate_ids` fields, and `missing_credentials`). In `requirements.txt`, keep the `anthropic` and `pydantic` lines at the end. `claude_llm.py`, `config.claude.yaml` and `test_claude_pipeline.py` exist only in this fork, so upstream changes will not touch them. If upstream edits the prompts in `config.default.yaml`, copy those edits into `config.claude.yaml` too.
+
+You can also use **Sync fork** on the repository's GitHub page, which does the same merge when there are no conflicts.
+
 ## What's New
 
 +  [2024.01.15] We release Easytool for easier tool usage.

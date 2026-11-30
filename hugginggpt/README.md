@@ -187,25 +187,96 @@ Welcome to Jarvis! A collaborative system that consists of an LLM as the control
 ```
 
 
-### Use Claude as the controller
+<span id="Claude"></span>
 
-HuggingGPT can use Anthropic's Claude (default `claude-opus-5-5`) instead of an OpenAI model for task planning, model selection and response generation:
+## Using Claude as the controller
+
+This fork can use Claude instead of an OpenAI model as the controller LLM. Claude does task planning (stage 1), model selection (stage 2) and the final answer (stage 4). The expert models still run on Hugging Face or on your local model server, exactly as before.
+
+The Claude backend lives in `server/claude_llm.py` and is switched on by the `anthropic:` section of `server/configs/config.claude.yaml`. When a config has that section, it takes priority over `azure:` and `openai:`.
+
+### 1. Install
+
+The Claude backend needs **Python 3.10 or newer** (the original `python=3.8` environment above will not work with it).
 
 ```bash
 cd server
-pip install "anthropic>=2.14,<3" "pydantic>=2"
-export ANTHROPIC_API_KEY=...            # or set anthropic.api_key in the config
-export HUGGINGFACE_ACCESS_TOKEN=hf_...
-python awesome_chat.py --config configs/config.claude.yaml --mode cli
+conda create -n jarvis-claude python=3.10
+conda activate jarvis-claude
+# Only needed for `inference_mode: local` or `hybrid`:
+# conda install pytorch torchvision torchaudio pytorch-cuda=11.7 -c pytorch -c nvidia
+pip install -r requirements.txt   # includes the anthropic SDK and pydantic
 ```
 
-The `anthropic` block in `configs/config.claude.yaml` selects Claude; you can change `model`, the reasoning `effort` for each stage, and `fallbacks`. Task planning and model selection use structured outputs, so Claude always returns valid JSON and can only pick one of the candidate models. To check the pipeline without spending tokens, run `python test_claude_pipeline.py` (Claude and Hugging Face are mocked); add `--live` to send real requests to Claude.
+### 2. Set your keys
+
+You need two credentials: an Anthropic API key (from the [Claude Console](https://console.anthropic.com/settings/keys)) and a Hugging Face access token (from [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens)).
+
+The safest way is environment variables, so no key is ever written into a file you might commit:
+
+```bash
+export ANTHROPIC_API_KEY="sk-ant-..."
+export HUGGINGFACE_ACCESS_TOKEN="hf_..."
+```
+
+How the server picks them up:
+
++ **Anthropic**: if `anthropic.api_key` in the config is a key starting with `sk-ant-`, that key is used. Otherwise leave it empty and the Anthropic SDK reads `ANTHROPIC_API_KEY` from the environment (or an `ant auth login` profile).
++ **Hugging Face**: if `huggingface.token` in the config starts with `hf_`, that token is used. Otherwise the server reads `HUGGINGFACE_ACCESS_TOKEN`. If neither is set, the server stops at startup with `Incorrect HuggingFace token`.
+
+### 3. Run
+
+The sample config uses `inference_mode: huggingface`, so you do not need to download models or start `models_server.py`.
+
+```bash
+cd server
+
+# Interactive chat in the terminal
+python awesome_chat.py --config configs/config.claude.yaml --mode cli
+
+# Or the web API on port 8004 (used by the web client)
+python awesome_chat.py --config configs/config.claude.yaml --mode server
+```
+
+Check the server with a planning-only request:
+
+```bash
+curl --location 'http://localhost:8004/tasks' \
+--header 'Content-Type: application/json' \
+--data '{"messages": [{"role": "user", "content": "Describe /examples/a.jpg and count the objects in it"}]}'
+```
+
+It should return a JSON task list. The web client (`web/`) and the `/hugginggpt` and `/results` endpoints work the same way as with OpenAI.
+
+To check the pipeline without spending tokens, run `python test_claude_pipeline.py` (Claude and Hugging Face are mocked). Add `--live` to send real requests to Claude while Hugging Face stays mocked.
+
+To use local expert models as well, set `inference_mode: hybrid` (or `local`) in your copy of the config, then download the models and start `python models_server.py --config configs/config.claude.yaml` first, as in the [server instructions](#Server) above.
+
+### 4. Claude settings
+
+These keys live under `anthropic:` in `configs/config.claude.yaml`:
+
++ `api_key`: leave empty to use `ANTHROPIC_API_KEY`.
++ `model`: the Claude model id. Defaults to `claude-opus-5-5`. A smaller model such as `claude-sonnet-5-5` or `claude-haiku-5-5` is cheaper and faster.
++ `effort`: reasoning effort per stage (`low`, `medium`, `high`, `xhigh` or `max`). Higher effort is slower and costs more but plans better.
++ `fallbacks`: when `true`, if Claude declines a request the API retries it on a fallback model instead of failing.
++ `max_history_messages`: how many earlier chat messages task planning sees.
+
+The top-level `model`, `use_completion`, `logit_bias` and `tiktoken`-based context trimming are only used by the OpenAI backends. With Claude, structured outputs keep the task plan valid JSON and limit model selection to the candidate models, so those tricks are not needed.
+
+### Troubleshooting
+
++ `Anthropic authentication failed`: `ANTHROPIC_API_KEY` is missing or wrong in the shell that started the server.
++ `Incorrect HuggingFace token`: set `HUGGINGFACE_ACCESS_TOKEN` (it must start with `hf_`).
++ `TypeError: unsupported operand type(s) for |`: you are on Python 3.9 or older. Use Python 3.10+.
++ Many tasks report that no model is available: in `huggingface` mode only models served by Hugging Face's `hf-inference` provider can run. Switch to `hybrid` mode with a local model server for wider coverage.
+
 
 ## Configuration
 
 The server-side configuration file is `server/configs/config.default.yaml`, and some parameters are presented as follows:
 
-+ `model`: LLM, currently supports `text-davinci-003`. We are working on integrating more open-source LLMs.
++ `model`: LLM, currently supports `text-davinci-003`. We are working on integrating more open-source LLMs. To use Claude instead, see [Using Claude as the controller](#Claude) and `server/configs/config.claude.yaml`.
 + `inference_mode`: mode of inference endpoints
   + `local`: only use the local inference endpoints
   + `huggingface`: only use the Hugging Face Inference Endpoints **(free of local inference endpoints)**
