@@ -1,4 +1,0 @@
-# Extra packages for the Claude controller backend (configs/config.claude.yaml).
-# Install on top of requirements.txt:  pip install -r requirements.claude.txt
-anthropic>=2.14.0
-pydantic>=2

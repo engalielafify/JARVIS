@@ -205,8 +205,7 @@ conda create -n jarvis-claude python=3.10
 conda activate jarvis-claude
 # Only needed for `inference_mode: local` or `hybrid`:
 # conda install pytorch torchvision torchaudio pytorch-cuda=11.7 -c pytorch -c nvidia
-pip install -r requirements.txt
-pip install -r requirements.claude.txt   # anthropic SDK + pydantic
+pip install -r requirements.txt   # includes the anthropic SDK and pydantic
 ```
 
 ### 2. Set your keys
@@ -247,7 +246,9 @@ curl --location 'http://localhost:8004/tasks' \
 --data '{"messages": [{"role": "user", "content": "Describe /examples/a.jpg and count the objects in it"}]}'
 ```
 
-You should get back a JSON task list. The web client (`web/`) and the `/hugginggpt` and `/results` endpoints work the same way as with OpenAI.
+It should return a JSON task list. The web client (`web/`) and the `/hugginggpt` and `/results` endpoints work the same way as with OpenAI.
+
+To check the pipeline without spending tokens, run `python test_claude_pipeline.py` (Claude and Hugging Face are mocked). Add `--live` to send real requests to Claude while Hugging Face stays mocked.
 
 To use local expert models as well, set `inference_mode: hybrid` (or `local`) in your copy of the config, then download the models and start `python models_server.py --config configs/config.claude.yaml` first, as in the [server instructions](#Server) above.
 

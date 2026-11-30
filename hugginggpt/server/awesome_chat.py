@@ -894,8 +894,8 @@ def run_task(input, command, results, api_key, api_type, api_endpoint):
             results[id] = collect_result(command, "", inference_result)
             return False
     elif task in ["summarization", "translation", "conversational", "text-generation", "text2text-generation"]: # ChatGPT Can do
-        best_model_id = "ChatGPT"
-        reason = "ChatGPT performs well on some NLP tasks as well."
+        best_model_id = "Claude" if api_type == "anthropic" else "ChatGPT"
+        reason = f"{best_model_id} performs well on some NLP tasks as well."
         choose = {"id": best_model_id, "reason": reason}
         messages = [{
             "role": "user",

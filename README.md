@@ -14,7 +14,7 @@ Quick version:
 
 ```bash
 cd hugginggpt/server
-pip install -r requirements.txt -r requirements.claude.txt   # Python 3.10+
+pip install -r requirements.txt   # Python 3.10+
 export ANTHROPIC_API_KEY="sk-ant-..."
 export HUGGINGFACE_ACCESS_TOKEN="hf_..."
 python awesome_chat.py --config configs/config.claude.yaml --mode cli
@@ -38,7 +38,7 @@ git merge upstream/main        # or: git rebase upstream/main
 git push origin main
 ```
 
-Conflicts are most likely in `hugginggpt/server/awesome_chat.py`, since the Claude backend changes that file. When resolving them, keep the `anthropic` branches (`API_TYPE == "anthropic"`, the `stage` and `candidate_ids` fields, and `missing_credentials`). `claude_llm.py`, `config.claude.yaml` and `requirements.claude.txt` exist only in this fork, so upstream changes will not touch them. If upstream edits the prompts in `config.default.yaml`, copy those edits into `config.claude.yaml` too.
+Conflicts are most likely in `hugginggpt/server/awesome_chat.py`, since the Claude backend changes that file. When resolving them, keep the `anthropic` branches (`API_TYPE == "anthropic"`, the `stage` and `candidate_ids` fields, and `missing_credentials`). In `requirements.txt`, keep the `anthropic` and `pydantic` lines at the end. `claude_llm.py`, `config.claude.yaml` and `test_claude_pipeline.py` exist only in this fork, so upstream changes will not touch them. If upstream edits the prompts in `config.default.yaml`, copy those edits into `config.claude.yaml` too.
 
 You can also use **Sync fork** on the repository's GitHub page, which does the same merge when there are no conflicts.
 
